@@ -88,6 +88,8 @@ def weighted_majority_voting(candidates, reliabilities):
 
 
 def update_reliability(candidates, estimated_answers):
+    if len(candidates) == 0:
+        raise ValueError("Cannot estimate reliability: no candidate answers")
     num_src = len(candidates[0])
     updated_reliabilities = np.array([.0 for _ in range(num_src)])
     src_cnt = np.array([.0 for _ in range(num_src)])
@@ -101,6 +103,13 @@ def update_reliability(candidates, estimated_answers):
             if estimated_answers[idx] == ans:
                 updated_reliabilities[src_id] += 1
         
+    # Eq. (6) does not identify reliability without a non-IDK observation.
+    missing = np.flatnonzero(src_cnt == 0)
+    if missing.size:
+        raise ValueError(
+            f"Cannot estimate reliability for source indices {missing.tolist()}: "
+            "no non-IDK observations"
+        )
     updated_reliabilities = updated_reliabilities / src_cnt
     
     return updated_reliabilities
@@ -121,7 +130,13 @@ def iterative_weighted_majority_voting(outputs, num_src, max_iter, tol, stable_i
 
         if it == 0 and stable_initialization:
             valid_sets = get_majority_sets(outputs)
-            if len(valid_sets) > 0:
+            # Use the consensus subset only if it supports every source.
+            # Otherwise initialize on all observations instead of taking 0/0
+            # for a source that only answered on non-consensus questions.
+            if valid_sets and all(
+                any(cand[src_id] != "i don't know" for cand in valid_sets)
+                for src_id in range(num_src)
+            ):
                 estimated_answer = weighted_majority_voting(valid_sets, v_tiled)
                 updated_reliabilities = update_reliability(valid_sets, estimated_answer)
             else:

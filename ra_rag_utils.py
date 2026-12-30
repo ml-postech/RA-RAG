@@ -154,7 +154,7 @@ def multi_source_weight_est(
         filtered_multi_src_outputs, clustering_results
     )
     estimated_weight_lst, est_reliabilities = iterative_weighted_majority_voting(
-        filtered_multi_src_outputs, num_src, max_iter, tol
+        unified_multi_src_outputs, num_src, max_iter, tol
     )
 
     delta = np.random.random(size=len(estimated_weight_lst)) * 1e-8
